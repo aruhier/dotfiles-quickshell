@@ -301,7 +301,7 @@ Item {
                             // bodies need the extra air to stay readable.
                             lineHeight: 1.1
                             lineHeightMode: Text.ProportionalHeight
-                            wrapMode: Text.WordWrap
+                            wrapMode: Text.Wrap
                             // Capped so one long message can't dominate the list; the
                             // cap lifts on selection. Text has no "unlimited" value, so
                             // 1000 stands in for it.
