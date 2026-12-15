@@ -68,7 +68,7 @@ QtObject {
     }
 
     function flush() {
-        if (queue.length === 0 || readProc.running || settleTimer.running)
+        if (queue.length === 0 || root.readProc.running || root.settleTimer.running)
             return;
         const next = queue.shift();
         activeKey = next.key;
@@ -81,7 +81,7 @@ QtObject {
     }
 
     function read() {
-        readProc.exec(["sh", "-c", "cat /sys/class/leds/*::" + activeKey + "/brightness"]);
+        root.readProc.exec(["sh", "-c", "cat /sys/class/leds/*::" + activeKey + "/brightness"]);
     }
 
     // xkb lights every attached keyboard's node, so any one lit means the lock
@@ -90,7 +90,7 @@ QtObject {
     function apply(text) {
         const value = text.split("\n").indexOf("1") !== -1 ? "1" : "0";
         if (value === baseline && Date.now() < deadline) {
-            settleTimer.restart();
+            root.settleTimer.restart();
             return;
         }
 
@@ -108,13 +108,11 @@ QtObject {
     }
 
     property Timer settleTimer: Timer {
-        id: settleTimer
         interval: root.settleInterval
         onTriggered: root.read()
     }
 
     property Process readProc: Process {
-        id: readProc
         stdout: StdioCollector {
             id: readCollector
             // Applied here rather than from onExited, and refreshed() is

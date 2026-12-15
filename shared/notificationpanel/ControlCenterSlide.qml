@@ -71,20 +71,20 @@ QtObject {
     function open() {
         root.closing = false;
         root.bumped = false;
-        spring.retarget(root.bumpAim);
+        root.spring.retarget(root.bumpAim);
     }
 
     // The arrival from off-screen, wherever the panel was: for a panel that
     // moved to another output while open, which would otherwise just appear.
     function reopen() {
-        spring.snapTo(root.closed);
+        root.spring.snapTo(root.closed);
         root.open();
     }
 
     function close() {
         root.closing = true;
         root.wound = false;
-        spring.retarget(root.windUpAim);
+        root.spring.retarget(root.windUpAim);
     }
 
     readonly property real devicePixel: 1 / Screens.scaleFor(root.screen)
@@ -93,11 +93,10 @@ QtObject {
     // pixels): there the text would otherwise take its final step alone and
     // look like it shifts in its card; anywhere else snapping reads as
     // stepping. See notes/text.md.
-    readonly property bool landing: !root.closing && root.bumped && Math.abs(spring.value - root.resting) <= 2 * root.devicePixel
-    readonly property real margin: root.landing ? Screens.snap(spring.value, root.screen) : spring.value
+    readonly property bool landing: !root.closing && root.bumped && Math.abs(root.spring.value - root.resting) <= 2 * root.devicePixel
+    readonly property real margin: root.landing ? Screens.snap(root.spring.value, root.screen) : root.spring.value
 
     property FrameSpring spring: FrameSpring {
-        id: spring
         // The sweep is soft enough to read at 500px of travel, the settle
         // stiffer since it only has the bump to undo, and the exit's pair are
         // the toasts' own — the wind-up stiff so it covers its distance *and*

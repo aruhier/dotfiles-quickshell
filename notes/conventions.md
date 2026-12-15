@@ -82,7 +82,10 @@ went 718 → 642 lines.
 module at runtime; there are no qmldir files on disk), so every cross-file type
 came back unknown and drowned the real findings. `scripts/lint.sh` builds a
 throwaway shim tree of qmldir files + symlinks describing the same layout,
-points qmllint at it with `-I`, and deletes it after.
+points qmllint at it with `-I`, and deletes it after. It lints the files
+through the shim's symlinks: since Qt 6.12 qmllint checks each `pragma
+Singleton` against the qmldir beside the file, and by repo path all 19 of ours
+were reported. `.qmllint.ini` is linked in too, being looked up from there.
 
 It found six real problems on its first runs: four unqualified accesses
 (`ModuleGroup.qml`, `Workspaces.qml`, both of `Weather.qml`'s forecast
@@ -100,9 +103,12 @@ broken looked identical. Instead every category stays fatal and `scripts/lint.sh
 carries an explicit list of individual known-unfixable findings, each with its
 reason (`--all` prints them; the run prints the count). Most are gaps in
 Quickshell's own qmltypes — `PanelWindowInterface` is literally
-`isCreatable: false` in `quickshell-window.qmltypes`, and `Margins`, `Edges`,
-`PopupAnchor`, `PopupAdjustment`, `QProcess::ExitStatus` and the
-`NotificationAction` list type aren't exported — and the rest are deliberate
+`isCreatable: false` in `quickshell-window.qmltypes`, and `Margins` isn't
+exported — or types qmllint can't follow across Quickshell's modules:
+`PopupAnchor`, `ShellScreen` and `ObjectModel` are exported by `Quickshell`, and
+resolve when named directly, but reached through a property of another module's
+type they read as having no members (seen on 6.12.1; the wording changed from
+6.11, so walk the list on a Qt upgrade). The rest are deliberate
 duck-typing (`Loader.item` in ModuleLoader, `Repeater.itemAt()` in
 NotificationPopupWindow), where the type-safe alternative would mean forcing
 every placeable module onto one base class that Workspaces shouldn't be on.
@@ -110,6 +116,12 @@ every placeable module onto one base class that Workspaces shouldn't be on.
 Verified it still bites: injecting an unqualified `modelData` into a Weather
 delegate and a typo'd `Theme.groupTxt` into Volume made it report exactly those
 two and exit 1.
+
+**An id never repeats a property's name** (`id-shadows-member`, new in 6.12).
+For the services' `property Timer lead: Timer {}` children, leave the id out and
+use `root.lead`. Where the object declares properties of its own, give it a
+different id (`retryTimer`, `statusProcess`): through `root.` qmllint sees only
+the declared type, so `root.retry.minInterval` is an error.
 
 It also checks two repo rules qmllint can't see, on the source line by line
 (comments skipped): no bare `Text {}` (use `StyledText`), and no hex colour

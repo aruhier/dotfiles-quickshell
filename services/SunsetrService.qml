@@ -14,7 +14,7 @@ QtObject {
     // `sunsetr` is on PATH. The module hides without it, but stays while the
     // daemon is merely stopped, so it can be started again from the bar.
     property bool installed: false
-    readonly property bool running: events.connected
+    readonly property bool running: root.events.connected
 
     // day | sunset | night | sunrise | static; "" while stopped.
     property string period: ""
@@ -58,13 +58,13 @@ QtObject {
     // `sunsetr stop` rather than systemctl, so an instance started outside
     // systemd stops too.
     function toggle() {
-        if (!root.installed || ctlProc.running)
+        if (!root.installed || root.ctlProc.running)
             return;
         if (root.running) {
-            ctlProc.exec(["sunsetr", "stop"]);
+            root.ctlProc.exec(["sunsetr", "stop"]);
         } else {
             root.cancelResume();
-            ctlProc.exec(["systemctl", "--user", "start", root.serviceUnit]);
+            root.ctlProc.exec(["systemctl", "--user", "start", root.serviceUnit]);
         }
     }
 
@@ -75,12 +75,12 @@ QtObject {
     // ambiguous. --collect, or a resume whose start failed stays loaded and
     // its name blocks every later suspend. A previous timer is replaced.
     function suspend(minutes) {
-        if (!root.installed || ctlProc.running)
+        if (!root.installed || root.ctlProc.running)
             return;
         const at = new Date(Date.now() + minutes * 60000);
         root.resumeAt = at;
         root.ownSuspend = true;
-        ctlProc.exec(["sh", "-c",
+        root.ctlProc.exec(["sh", "-c",
             "systemctl --user stop \"$2.timer\" 2>/dev/null; "
             + "systemd-run --user --quiet --collect --unit=\"$2\" --on-calendar=\"$1\" "
             + "--timer-property=AccuracySec=1s systemctl --user start \"$3\" || exit 1; "
@@ -149,16 +149,15 @@ QtObject {
             break;
         case "preset_changed":
             root.preset = event.to_preset ?? root.preset;
-            root.rerun(configProc);
+            root.rerun(root.configProc);
             break;
         case "config_changed":
-            root.rerun(configProc);
+            root.rerun(root.configProc);
             break;
         }
     }
 
     property Socket events: Socket {
-        id: events
         path: Quickshell.env("XDG_RUNTIME_DIR") + "/sunsetr-events.sock"
         // Connected from onLockPresentChanged, once the folder scan lands.
         connected: false
@@ -168,8 +167,8 @@ QtObject {
         }
         onConnectedChanged: {
             if (connected) {
-                retry.interval = retry.minInterval;
-                root.rerun(configProc);
+                retryTimer.interval = retryTimer.minInterval;
+                root.rerun(root.configProc);
                 // Back before its resume (started by hand, or the timer just
                 // fired): the suspend is over either way.
                 if (root.resumeAt !== null)
@@ -185,14 +184,13 @@ QtObject {
     // change on `connected`, hence the timer while the lock is up. It backs
     // off for a lock a killed instance left, but only to 10s: a new instance
     // likely reuses that file, so its arrival raises no change here.
-    readonly property bool lockPresent: lockWatch.count > 0
+    readonly property bool lockPresent: root.lockWatch.count > 0
     onLockPresentChanged: if (lockPresent) {
-        retry.interval = retry.minInterval;
-        events.connected = true;
+        retryTimer.interval = retryTimer.minInterval;
+        root.events.connected = true;
     }
 
     property FolderListModel lockWatch: FolderListModel {
-        id: lockWatch
         folder: "file://" + Quickshell.env("XDG_RUNTIME_DIR")
         nameFilters: ["sunsetr.lock"]
         showDirs: false
@@ -200,20 +198,20 @@ QtObject {
     }
 
     property Timer retry: Timer {
-        id: retry
+        // Not `retry`: an id shadows the property of that name.
+        id: retryTimer
         readonly property int minInterval: 1000
         readonly property int maxInterval: 10000
         interval: minInterval
         repeat: true
-        running: root.lockPresent && !events.connected
+        running: root.lockPresent && !root.events.connected
         onTriggered: {
-            events.connected = true;
+            root.events.connected = true;
             interval = Math.min(interval * 2, maxInterval);
         }
     }
 
     property Process configProc: Process {
-        id: configProc
         property bool dirty: false
         command: ["sunsetr", "get", "--json", "transition_mode", "latitude", "longitude"]
         stdout: StdioCollector {
@@ -231,7 +229,7 @@ QtObject {
                 root.longitude = parseFloat(config.longitude);
             }
         }
-        onExited: root.rerunIfDirty(configProc)
+        onExited: root.rerunIfDirty(root.configProc)
     }
 
     function cancelResume() {
@@ -242,14 +240,13 @@ QtObject {
     // Every start, stop and suspend: one at a time, so a suspend's stop can't
     // race a toggle's start.
     property Process ctlProc: Process {
-        id: ctlProc
         // On `running` falling, not onExited: a command that fails to start
         // only clears `running`. After a start, connect now rather than at the
         // next retry; after a stop the lock is gone and there's nothing to
         // reach. The resume time is re-read, as a failed suspend sets none.
         onRunningChanged: if (!running) {
-            if (root.lockPresent && !events.connected)
-                events.connected = true;
+            if (root.lockPresent && !root.events.connected)
+                root.events.connected = true;
             root.rerun(resumeProc);
         }
     }

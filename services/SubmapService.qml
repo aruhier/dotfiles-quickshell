@@ -27,11 +27,10 @@ QtObject {
 
     function seed() {
         root.eventSinceSeed = false;
-        seedProc.running = true;
+        root.seedProc.running = true;
     }
 
     property Process seedProc: Process {
-        id: seedProc
         command: ["hyprctl", "-j", "submap"]
         stdout: StdioCollector {
             id: seedReply

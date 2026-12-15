@@ -13,7 +13,7 @@ QtObject {
     property string title: ""
 
     function refresh() {
-        root.rerun(statusProc);
+        root.rerun(statusProcess);
     }
 
     // Never restarts a read in flight: killing it still delivers its partial
@@ -64,7 +64,7 @@ QtObject {
         // down, so only a fresh one proves mpd is up.
         // Only on the first failure: past it, mpd answers but idleloop keeps
         // dying, and restarting at once would spin.
-        if (statusProc.idleExits === root.idleExits && root.failures <= 1) {
+        if (statusProcess.idleExits === root.idleExits && root.failures <= 1) {
             if (!idleProc.running) {
                 restartTimer.stop();
                 idleProc.running = true;
@@ -85,7 +85,8 @@ QtObject {
     }
 
     property Process statusProc: Process {
-        id: statusProc
+        // Not `statusProc`: an id shadows the property of that name.
+        id: statusProcess
         // A refresh() asked for while this was running; see rerun().
         property bool dirty: false
         // root.idleExits when this read started; see applyStatus().
@@ -101,7 +102,7 @@ QtObject {
         onExited: (code, status) => {
             if (code !== 0)
                 root.setDisconnected();
-            root.rerunIfDirty(statusProc);
+            root.rerunIfDirty(statusProcess);
         }
     }
 

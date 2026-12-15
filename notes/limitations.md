@@ -43,7 +43,7 @@
   link that returns while a request is in flight clears the backoff, so
   that request's failure retries after 30s rather than a long backoff.
   The 15s timeout is `requestTimeout` aborting the request: QML's
-  `XMLHttpRequest` has no `timeout` (undefined on Qt 6.11), and a socket
+  `XMLHttpRequest` has no `timeout` (undefined on Qt 6.11, nor in 6.12.1's source), and a socket
   stalled by a suspend or a captive portal never reached DONE, leaving
   `loading` true for the life of the process — refresh() returned early
   forever and the popup's spinner never stopped.

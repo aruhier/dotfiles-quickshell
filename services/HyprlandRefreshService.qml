@@ -13,12 +13,12 @@ QtObject {
 
     function toplevels() {
         root.pendingToplevels = true;
-        lead.start();
+        root.lead.start();
     }
 
     function monitors() {
         root.pendingMonitors = true;
-        lead.start();
+        root.lead.start();
     }
 
     // For a wrong state already on screen: skips the lead's batching. The
@@ -26,7 +26,7 @@ QtObject {
     function monitorsNow() {
         Hyprland.refreshMonitors();
         root.trailMonitors = true;
-        trail.restart();
+        root.trail.restart();
     }
 
     property bool pendingToplevels: false
@@ -42,7 +42,6 @@ QtObject {
     }
 
     property Timer lead: Timer {
-        id: lead
         // Two windows opening together land in one refresh.
         interval: 50
         onTriggered: {
@@ -51,12 +50,11 @@ QtObject {
             root.trailMonitors = root.trailMonitors || root.pendingMonitors;
             root.pendingToplevels = false;
             root.pendingMonitors = false;
-            trail.restart();
+            root.trail.restart();
         }
     }
 
     property Timer trail: Timer {
-        id: trail
         // Well past a socket round trip, so the first refresh has landed.
         interval: 150
         onTriggered: {

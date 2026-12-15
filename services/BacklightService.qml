@@ -41,7 +41,7 @@ QtObject {
     // A write in flight or queued. Reads are ignored meanwhile: one landing
     // between writes carries an older value than the optimistic `raw`, and
     // would jump the label back and make the next notch start from it.
-    readonly property bool writing: setProc.running || pendingRaw >= 0
+    readonly property bool writing: root.setProc.running || pendingRaw >= 0
 
     // Move `steps` wheel notches up (positive) or down (negative).
     function bump(steps) {
@@ -78,16 +78,16 @@ QtObject {
     }
 
     function flush() {
-        if (pendingRaw < 0 || setProc.running)
+        if (pendingRaw < 0 || root.setProc.running)
             return;
         const value = pendingRaw;
         pendingRaw = -1;
-        setProc.exec(["brightnessctl", "-d", root.device, "-q", "set", String(value)]);
+        root.setProc.exec(["brightnessctl", "-d", root.device, "-q", "set", String(value)]);
     }
 
     function refresh() {
         if (device !== "")
-            brightnessFile.reload();
+            root.brightnessFile.reload();
     }
 
     // Prefer a real panel backlight: nvidia's stub and acpi_video's mirror
@@ -134,7 +134,6 @@ QtObject {
     // re-read on its own — and onLoaded fires on every reload, identical
     // bytes included.
     property FileView brightnessFile: FileView {
-        id: brightnessFile
         path: root.devicePath === "" ? "" : root.devicePath + "/brightness"
         watchChanges: true
         onFileChanged: reload()
@@ -151,7 +150,6 @@ QtObject {
     }
 
     property Process setProc: Process {
-        id: setProc
         // On `running` falling, not onExited: a process that fails to start
         // (brightnessctl missing) only clears `running`. Resync once the last
         // queued write is done: the write is clamped and quantized on the way.

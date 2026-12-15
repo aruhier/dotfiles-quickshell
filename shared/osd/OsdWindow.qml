@@ -137,10 +137,10 @@ PanelWindow {
     // hugging the word for a lock key, which has no track to fill. A message
     // with no text never opens: the glyph alone rises, holds and drops.
     readonly property bool iconOnly: !osd.level && osd.label === ""
-    readonly property real collapsedWidth: Screens.snap(2 * osd.pillPadding + glyph.width, osd.targetScreen)
+    readonly property real collapsedWidth: Screens.snap(2 * osd.pillPadding + glyphIcon.width, osd.targetScreen)
     // Everything in a word pill but the word: the glyph and the padding on
     // either side of both.
-    readonly property real labelInset: 3 * osd.pillPadding + glyph.width
+    readonly property real labelInset: 3 * osd.pillPadding + glyphIcon.width
     readonly property real openWidth: osd.iconOnly ? osd.collapsedWidth : Screens.snap(osd.level ? osd.pillWidth : osd.labelInset + lockLabel.width, osd.targetScreen)
     // Past this the word elides: the surface is only `maxPillWidth` wide.
     readonly property real maxLabelWidth: osd.maxPillWidth - osd.labelInset
@@ -317,7 +317,7 @@ PanelWindow {
         // The one thing the collapsed pill shows, so it belongs to the pill
         // rather than to either layout below.
         Icon {
-            id: glyph
+            id: glyphIcon
             anchors.left: parent.left
             anchors.leftMargin: osd.pillPadding
             anchors.verticalCenter: parent.verticalCenter
@@ -339,7 +339,7 @@ PanelWindow {
         Item {
             id: detail
 
-            anchors.left: glyph.right
+            anchors.left: glyphIcon.right
             anchors.leftMargin: osd.pillPadding
             anchors.right: parent.right
             anchors.rightMargin: osd.pillPadding

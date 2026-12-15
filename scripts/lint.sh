@@ -5,7 +5,9 @@
 # Quickshell synthesises at runtime with no qmldir on disk — so qmllint alone
 # resolves none of it and every cross-file type comes back unknown. This builds
 # a throwaway shim tree spelling out the same layout, points qmllint at it with
-# -I, and deletes it afterwards.
+# -I, and deletes it afterwards. The files are linted through the shim's
+# symlinks, not their repo paths: qmllint checks each `pragma Singleton` against
+# the qmldir beside the file it was given, and only the shim has one.
 #
 # Quiet on success. Unfixable findings are suppressed individually with a
 # reason (see SUPPRESSED), never by category, so anything new still fails.
@@ -52,6 +54,8 @@ for d in [repo] + [p for p in repo.rglob("*") if p.is_dir() and ".git" not in p.
         lines.append(("singleton " if singleton else "") + q.stem + " 1.0 " + q.name)
         (target / q.name).symlink_to(q)
     (target / "qmldir").write_text("\n".join(lines) + "\n")
+# qmllint looks for its settings upward from the linted file.
+(out / "qs" / ".qmllint.ini").symlink_to(repo / ".qmllint.ini")
 SHIM
 
 if [ "$#" -gt 0 ]; then
@@ -63,9 +67,18 @@ fi
 # "no parseable output".
 [ "${#files[@]}" -gt 0 ] || { echo "lint: no .qml files found under $repo" >&2; exit 2; }
 
+linted=()
+for f in "${files[@]}"; do
+    real="$(realpath -- "$f")"
+    case "$real" in
+        "$repo"/*) linted+=("$shim/qs/${real#"$repo"/}") ;;
+        *) linted+=("$real") ;;
+    esac
+done
+
 # stderr is kept, not dropped: a qmllint that crashes or can't read its
 # config would otherwise look like a clean run.
-report="$("$qmllint" --json - -I "$shim" -I /usr/lib64/qt6/qml "${files[@]}" 2>"$shim/stderr" || true)"
+report="$("$qmllint" --json - -I "$shim" -I /usr/lib64/qt6/qml "${linted[@]}" 2>"$shim/stderr" || true)"
 if [ -s "$shim/stderr" ]; then
     echo "lint: qmllint wrote to stderr:" >&2
     cat "$shim/stderr" >&2
@@ -73,10 +86,11 @@ fi
 
 # The report goes through the environment: stdin already carries this filter's
 # own source, via the heredoc.
-REPO="$repo" SHOW_ALL="$show_all" REPORT="$report" python3 - "${files[@]}" <<'FILTER'
+REPO="$repo" SHIM="$shim" SHOW_ALL="$show_all" REPORT="$report" python3 - "${files[@]}" <<'FILTER'
 import json, os, re, sys
 
 repo = os.environ["REPO"].rstrip("/") + "/"
+shim = os.environ["SHIM"].rstrip("/") + "/qs/"
 show_all = os.environ["SHOW_ALL"] == "1"
 
 # Known-unfixable findings, suppressed individually rather than by category.
@@ -84,31 +98,41 @@ show_all = os.environ["SHOW_ALL"] == "1"
 # duck-types on purpose. Entries: (path suffix or "*", id, message prefix, why).
 SUPPRESSED = [
     # --- Quickshell qmltypes gaps -------------------------------------------
+    # Since Qt 6.12 qmllint names a type reached through another Quickshell
+    # module but can't see its members (notes/conventions.md).
     ("*", "uncreatable-type", "Type PanelWindow is not creatable.",
      "quickshell-window.qmltypes declares PanelWindowInterface isCreatable:false; "
      "Quickshell substitutes the real backend at runtime"),
-    ("*", "unqualified", "unknown grouped property scope margins.",
-     "PanelWindow.margins is type Margins, a gadget Quickshell does not export"),
-    ("*", "unresolved-type", "Type margins is used but it is not resolved",
-     "same Margins gadget"),
-    ("*", "missing-type", 'No type found for property "edges"',
-     "Edges flag enum is not exported"),
-    ("*", "missing-type", 'No type found for property "gravity"',
-     "Edges flag enum is not exported"),
-    ("*", "missing-type", 'No type found for property "adjustment"',
-     "PopupAdjustment flag enum is not exported"),
-    ("*", "unresolved-type", 'Type "PopupAnchor" of property "anchor" not found',
-     "PopupAnchor is not exported declaratively"),
-    ("*", "signal-handler-parameters", "Type QProcess::ExitStatus",
-     "Process.exited's QProcess::ExitStatus parameter is not exported"),
-    ("*", "unresolved-type",
-     'Type "QList<qs::service::notifications::NotificationAction*>"',
-     "NotificationAction list type is not exported"),
-    ("shared/popup/WorkspacePreviewPopup.qml", "unresolved-type",
-     'Type "qs::wayland::toplevel::Toplevel" of property "wayland" not found',
-     "HyprlandToplevel.wayland is the C++ Toplevel, which the hyprland "
-     "qmltypes do not export; checked at all only since the Repeater's model "
-     "became the typed toplevel list rather than a filtered var"),
+    ("*", "missing-property", 'Member "values" not found on type "UntypedObjectModel"',
+     "ObjectModel is exported by Quickshell, unresolved through a service module"),
+    ("*", "missing-property", 'Member "updateAnchor" not found on type "PopupAnchor"',
+     "PopupAnchor is exported by Quickshell, unresolved through a window type"),
+    ("shared/popup/AnchoredPopupWindow.qml", "missing-property",
+     'Member "rect" not found on type "PopupAnchor"', "same PopupAnchor"),
+    ("shared/popup/AnchoredPopupWindow.qml", "unqualified",
+     'no matching signal found for handler "onAnchoring"', "same PopupAnchor"),
+] + [
+    ("shared/popup/AnchoredPopupWindow.qml", "missing-property",
+     'Could not find property "%s".' % name, "same PopupAnchor, its `anchor {}` group")
+    for name in ("window", "adjustment", "gravity", "edges")
+] + [
+    (path, "missing-property", 'Could not find property "%s".' % name,
+     "PanelWindow.margins is type Margins, a gadget Quickshell does not export")
+    for path, name in (("modules/Bar.qml", "bottom"),
+                       ("shared/osd/OsdWindow.qml", "bottom"),
+                       ("shared/notifications/NotificationPopupWindow.qml", "top"),
+                       ("shared/notifications/NotificationPopupWindow.qml", "right"))
+] + [
+    ("modules/Tray.qml", "incompatible-type",
+     "Cannot assign binding of type int to Edges::Flags",
+     "OR-ing two Edges flags is an int to qmllint; the engine converts it"),
+    ("shell.qml", "missing-property",
+     'Member "name" not found on type "QuickshellScreenInfo"',
+     "ShellScreen is exported by Quickshell, unresolved through a window type"),
+    ("shell.qml", "redundant-optional-chaining",
+     "Redundant optional chaining for lookup on non-voidable and non-nullable "
+     "type QuickshellScreenInfo",
+     "same ShellScreen: it is a pointer, null with no output"),
 
     # --- deliberate duck-typing in this shell -------------------------------
     ("shared/bar/ModuleLoader.qml", "missing-property",
@@ -170,7 +194,7 @@ except json.JSONDecodeError:
 actionable, suppressed = [], []
 for entry in report.get("files", []):
     name = entry.get("filename", "?")
-    name = name[len(repo):] if name.startswith(repo) else name
+    name = name[len(shim):] if name.startswith(shim) else name
     for w in entry.get("warnings", []):
         where = "%s:%s:%s" % (name, w.get("line"), w.get("column"))
         reason = suppression_for(name, w)
