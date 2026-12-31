@@ -102,8 +102,8 @@ QtObject {
 
     function pickDevice() {
         let best = "";
-        for (let i = 0; i < devices.count; i++) {
-            const name = devices.get(i, "fileName");
+        for (let i = 0; i < root.devices.count; i++) {
+            const name = root.devices.get(i, "fileName");
             if (best === "" || rank(name) < rank(best))
                 best = name;
         }
@@ -112,7 +112,6 @@ QtObject {
 
     // Entries are symlinks into /sys/devices/…, which QDir lists as dirs.
     property FolderListModel devices: FolderListModel {
-        id: devices
         folder: "file:///sys/class/backlight"
         showDirs: true
         showFiles: false
@@ -123,7 +122,6 @@ QtObject {
     }
 
     property FileView maxFile: FileView {
-        id: maxFile
         path: root.devicePath === "" ? "" : root.devicePath + "/max_brightness"
         onLoaded: root.maxRaw = parseInt(text().trim()) || 0
         onLoadFailed: root.maxRaw = 0

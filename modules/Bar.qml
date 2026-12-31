@@ -330,7 +330,8 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     // Hidden, only the top row takes input and everything under it gets its
-    // clicks. That row sits in the gap above tiled windows.
+    // clicks. That row sits in the gap above tiled windows, or over the top
+    // row of a lone one, which has no gaps then (EdgeRelease).
     mask: barWindow.retracted ? peekTriggerRegion : null
     readonly property Region peekTriggerRegion: Region {
         item: peekTrigger

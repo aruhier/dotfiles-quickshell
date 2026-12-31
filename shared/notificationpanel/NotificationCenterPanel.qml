@@ -78,7 +78,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: NotificationService.centerOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
 
     // A closing panel takes no input. The full-screen surface stays mapped
-    // for the slide-out (~600ms), and without this the click-outside area
+    // for the slide-out (~310ms), and without this the click-outside area
     // below kept swallowing clicks meant for the window underneath for that
     // long, each a no-op closeCenter(). Null is "the whole window", as it must
     // be while open for that area to work.

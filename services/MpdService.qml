@@ -65,9 +65,9 @@ QtObject {
         // Only on the first failure: past it, mpd answers but idleloop keeps
         // dying, and restarting at once would spin.
         if (statusProcess.idleExits === root.idleExits && root.failures <= 1) {
-            if (!idleProc.running) {
-                restartTimer.stop();
-                idleProc.running = true;
+            if (!root.idleProc.running) {
+                root.restartTimer.stop();
+                root.idleProc.running = true;
             }
         }
         if (stateLine && stateLine.startsWith("[playing]")) {
@@ -81,7 +81,7 @@ QtObject {
             return;
         }
 
-        root.rerun(currentTrackProc);
+        root.rerun(root.currentTrackProc);
     }
 
     property Process statusProc: Process {
@@ -107,7 +107,6 @@ QtObject {
     }
 
     property Process currentTrackProc: Process {
-        id: currentTrackProc
         property bool dirty: false
         // A missing tag expands to "", so fall back: a stream's name for its
         // artist, the file for an untagged title.
@@ -120,12 +119,11 @@ QtObject {
                 root.title = parts[1] || "";
             }
         }
-        onExited: root.rerunIfDirty(currentTrackProc)
+        onExited: root.rerunIfDirty(root.currentTrackProc)
     }
 
     // Restricted to "player", the only subsystem displayed here.
     property Process idleProc: Process {
-        id: idleProc
         command: ["mpc", "idleloop", "player"]
         running: true
         stdout: SplitParser {
@@ -148,9 +146,9 @@ QtObject {
             root.idleStartedAt = -1;
             root.idleExits++;
             root.failures++;
-            restartTimer.interval = Math.min(root.retryInterval * 2 ** (root.failures - 1), root.maxRetryInterval);
+            root.restartTimer.interval = Math.min(root.retryInterval * 2 ** (root.failures - 1), root.maxRetryInterval);
             root.refresh();
-            restartTimer.start();
+            root.restartTimer.start();
         }
     }
 
@@ -166,9 +164,8 @@ QtObject {
     property real idleStartedAt: -1
 
     property Timer restartTimer: Timer {
-        id: restartTimer
         onTriggered: {
-            idleProc.running = true;
+            root.idleProc.running = true;
             root.refresh();
         }
     }

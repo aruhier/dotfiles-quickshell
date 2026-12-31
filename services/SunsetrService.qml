@@ -247,7 +247,7 @@ QtObject {
         onRunningChanged: if (!running) {
             if (root.lockPresent && !root.events.connected)
                 root.events.connected = true;
-            root.rerun(resumeProc);
+            root.rerun(root.resumeProc);
         }
     }
 
@@ -260,12 +260,11 @@ QtObject {
         repeat: true
         running: root.suspended
         onTriggered: if (Date.now() >= root.resumeAt.getTime() + 5000)
-            root.rerun(resumeProc)
+            root.rerun(root.resumeProc)
     }
 
     // "@<unix seconds>", or empty with no timer.
     property Process resumeProc: Process {
-        id: resumeProc
         property bool dirty: false
         command: ["systemctl", "--user", "show", root.resumeUnit + ".timer", "-p", "NextElapseUSecRealtime", "--value", "--timestamp=unix"]
         running: true
@@ -286,7 +285,7 @@ QtObject {
                 }
             }
         }
-        onExited: root.rerunIfDirty(resumeProc)
+        onExited: root.rerunIfDirty(root.resumeProc)
     }
 
     property Process whichProc: Process {

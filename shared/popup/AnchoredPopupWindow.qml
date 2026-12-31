@@ -37,9 +37,8 @@ PopupWindow {
         window: popup._barWindow
         adjustment: PopupAdjustment.Slide
         // No Left/Right edge on purpose: Quickshell then centers on the anchor
-        // rect and recomputes on every reposition, including ones caused by the
-        // popup's own width changing. A hand-rolled centering offset would be
-        // evaluated once and go stale.
+        // rect itself, off the popup's current width on every reposition, so there
+        // is no offset to compute here.
         gravity: Edges.Bottom
         edges: Edges.Bottom
 

@@ -4,8 +4,9 @@ import QtQuick.Effects
 
 // The one drop shadow every placed plate casts (the OSD pill casts none,
 // notes/osd.md). `source` is a bare plate, never text: it is rendered into a
-// texture, which blurs text at fractional scale (notes/text.md). A plate over
-// the desktop is hidden, so only the effect paints it (notes/notifications.md).
+// texture, which blurs text at fractional scale (notes/text.md). A visible
+// source is painted twice, so it comes out more opaque: a toast hides its plate
+// to avoid that, list cards and the control centre don't (notes/notifications.md).
 MultiEffect {
     required source
     anchors.fill: source

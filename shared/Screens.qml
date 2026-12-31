@@ -5,8 +5,9 @@ import Quickshell
 import Quickshell.Hyprland
 
 // Monitor names to ShellScreens, and the device pixel grid. The compositor
-// seam: a port rewrites `focused()` and `scaleFor()`, and both degrade safely
-// (null is "no opinion", 1 makes `snap()` the identity). See notes/style.md.
+// seam: a port rewrites `focused()`, `monitorFor()` and `scaleFor()`, and all
+// degrade safely (null is "no opinion", scale 1 makes `snap()` the identity on
+// whole numbers). See notes/style.md.
 QtObject {
     function byName(name) {
         const screens = Quickshell.screens;
