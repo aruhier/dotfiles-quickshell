@@ -39,15 +39,15 @@ and say *why* (see `notes/conventions.md`).
 | File | Covers |
 |---|---|
 | `notes/rendering.md` | Animation and refresh rate: the 60Hz cap and its two real fixes, `FrameSpring`, idle-CPU cost of running animations, Vulkan RHI |
-| `notes/text.md` | Font weight via Inter's `wght` axis, hinting, blur caused by rendering into a layer |
+| `notes/text.md` | Font weight via Inter's `wght` axis, hinting, and where text has to land on the pixel grid to stay sharp |
 | `notes/popups.md` | Hover popups' unfold/fold: springs, first-frame hold, slack, Hyprland's popup fade |
 | `notes/panels.md` | Control center: per-screen placement, slide animation, visibility races, click-triggered popups |
-| `notes/notifications.md` | Native notification daemon replacing swaync, and its IPC |
-| `notes/osd.md` | Native OSD replacing swayosd, incl. lock-key reads and contrast over bright windows |
-| `notes/battery.md` | UPower port from waybar, and the no-battery blink that cost 3.2% CPU |
+| `notes/notifications.md` | The notification daemon, toasts and control-centre rows: staged gestures, the incremental list, replacements, IPC |
+| `notes/osd.md` | The OSD: staged springs (the reference for every other gesture), script messages, audio device changes, lock-key reads, contrast over bright windows |
+| `notes/battery.md` | What UPower gets wrong here, and why the critical pulse is bounded |
 | `notes/backlight.md` | `BacklightService` sysfs reads and inotify |
-| `notes/sunsetr.md` | Sunsetr widget replacing gammastep-indicator: event socket, toggle, right-click menu, suspend via a systemd timer |
-| `notes/privacy.md` | Mic vs. screencast detection by PipeWire media class |
+| `notes/sunsetr.md` | Sunsetr widget: event socket, toggle, right-click menu, suspend via a systemd timer |
+| `notes/privacy.md` | Mic, screen-share and camera detection from PipeWire nodes and links |
 | `notes/autohide.md` | Per-workspace bar hiding for OLED: rules, IPC overrides, delay/slide/peek, special workspaces |
 | `notes/workspaces.md` | Hover previews via per-window screencopy |
 | `notes/review.md` | "Full review" on request: two read-only agents, one Quickshell/Hyprland correctness, one code quality |
