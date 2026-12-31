@@ -49,10 +49,14 @@ Three facts, which together explain every blurry-text bug hit here:
 1. **Outside a layer, Qt rounds a text item's position to whole device pixels**
    before rasterising, even under an off-grid ancestor. Vertically that is
    enough everywhere, and at scale 1 horizontally too.
-2. **At a fractional scale, glyph origins are positioned in logical pixels**
-   horizontally. Text starting on a fractional *logical* x gets each stem at its
-   own subpixel offset, and weights alternate from word to word. It looks like a
-   font-weight bug.
+2. **At a fractional scale, a fractional *logical* x was seen to fringe text**
+   (stems at uneven weights, like a font-weight bug), in the panel's cards and
+   in a toast, and both went away once the text landed on whole logical px.
+   **It no longer reproduces**: on Qt 6.12.1 at 1.25, unlayered `StyledText` at
+   12, 15 and 16px starting at x + 0 to 0.8 renders the same pixels, at most
+   moved by a whole one (2026-12-31). Same at scale 1, tried
+   at 12px with the workspace names. Other scales weren't tried. The landing
+   code below stays, being harmless, but look at the pixels before adding more.
 3. **Inside a layer, everything is resampled.** A `MultiEffect` source is drawn
    as a filtered texture, so at half a device pixel off, all of it blurs.
 
@@ -93,9 +97,10 @@ is the same for a position.
   lands too. The gap to the screen edge takes the difference: 10px at most
   scales, 9 at 1.333, 8 at 1.25 and 1.75.
 
-**Still off the grid**: the bar's workspace labels, centred in their pills, at
-every fractional scale; and toast action buttons, which split the width `n`
-ways.
+**Off the grid, and fine**: the bar's workspace labels, centred in their pills.
+Rounding their x changed no glyph at 1.25, it only moved one by a pixel, and
+changed nothing at scale 1. Toast
+action buttons, which split the width `n` ways, are off it too.
 
 ### At the end of a slide, text steps and plates glide
 
@@ -115,7 +120,9 @@ own against a card that looks still, and seems to shift. So `ControlCenterSlide`
 `TextGrid` tracks every `StyledText`, and `qs ipc call debug textGrid` lists the
 visible ones starting off a whole logical px, with their screen and file. Run
 it at rest, with the surfaces to check open, on every scale to support
-(`notes/method.md`, "Testing another scale"). Outputs at scale 1 are skipped.
+(`notes/method.md`, "Testing another scale"). Outputs at scale 1 are skipped. It
+reports a position, not a blur: compare the pixels before fixing one (point 2
+above).
 
 Off by default. It needs `QS_DEBUG_TEXTGRID` at process start, so a reload isn't
 enough, and a restart drops the notification history:

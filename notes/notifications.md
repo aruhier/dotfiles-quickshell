@@ -194,6 +194,16 @@ toast re-snapshot.
 
 - **No toast while the panel is open, except transients**, which are never in
   history and would show nowhere.
+- **Do Not Disturb silences everything**, critical notifications included, by
+  request. They only go to history.
+- **At most 5 toasts** (`maxToasts`): a burst of 30 made a stack 2784px tall on
+  a 1728px screen. The oldest leaves first, but not a critical one or the one
+  under the cursor while there is another. It stays in history, unless transient.
+  A leaving toast keeps its slot until its exit ends, so in a burst the window
+  removes the oldest leaving ones outright, down to one over the cap.
+- **At most 200 in history** (`maxHistory`), the oldest closing as expired. Each
+  costs memory (74MB grew to 278MB with 1000, to 663MB with 3000) and expanding
+  a group builds all its cards: ~55ms at 200, 861ms at 3000.
 - **Hovering a toast stops its timeout**, which restarts in full on leave.
 - **A body click invokes the default action and nothing more**: `invoke()`
   already closes a non-resident notification. With no action it dismisses. A
@@ -238,6 +248,7 @@ toast re-snapshot.
 
 ## Rejected
 
+- **Letting critical notifications through Do Not Disturb**: the user wants none.
 - **A toast plate that keeps its right edge and opens left**: the icon travels
   the whole width in the direction of the slide that brought it in, so there is
   no landing to see.

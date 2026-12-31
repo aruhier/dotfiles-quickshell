@@ -153,6 +153,12 @@ Singleton {
     readonly property int timeoutNormal: 10000
     readonly property int timeoutCritical: 0
 
+    // Past these the oldest goes. History costs memory per notification and
+    // expanding a group builds every card in it; a taller stack runs off the
+    // screen. Measurements: notes/notifications.md.
+    readonly property int maxHistory: 200
+    readonly property int maxToasts: 5
+
     readonly property int count: notifications.length
     readonly property string iconState: dnd ? (count > 0 ? "dnd-notification" : "dnd-none") : (count > 0 ? "notification" : "none")
 
@@ -331,9 +337,29 @@ Singleton {
     // Puts a toast up, or keeps it up with its timer restarted. Where the
     // stack is, the caller decides.
     function showPopup(wrapper) {
-        if (root.popups.indexOf(wrapper) === -1)
+        if (root.popups.indexOf(wrapper) === -1) {
+            root.trimPopups();
             root.popups = [...root.popups, wrapper];
+        }
         root.armTimer(wrapper);
+    }
+
+    // Makes room for one more toast. A critical one or the one under the
+    // cursor stays as long as there is another to take off.
+    function trimPopups() {
+        while (root.popups.length >= root.maxToasts) {
+            const spare = root.popups.find(w => !w.held && w.urgency !== NotificationUrgency.Critical);
+            root.releasePopup(spare ?? root.popups[0], true);
+        }
+    }
+
+    // Drops the oldest past `maxHistory`: expired, not dismissed by the user.
+    // Dropping it is what takes it off the lists (onDropped below).
+    function trimHistory() {
+        for (const w of root.notifications.slice(root.maxHistory)) {
+            if (w.notification)
+                w.notification.expire();
+        }
     }
 
     // ---- notification wrapper ----
@@ -506,6 +532,7 @@ Singleton {
             if (!transient) {
                 wrapper.arriving = root.centerOpen;
                 root.insertWrapper(wrapper);
+                root.trimHistory();
             }
 
             // No toast while the panel is open — it's already in the list —

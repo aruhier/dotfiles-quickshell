@@ -192,6 +192,17 @@ PanelWindow {
             if (!entry.closing && live.indexOf(entry.wrapper) === -1)
                 entry.closing = true;
         }
+
+        // A leaving toast keeps its slot until its exit ends, so a burst would
+        // still push the new ones off the screen. Past one leaving on top of
+        // a full stack, the oldest go without the gesture.
+        for (let i = 0; i < displayPopupsModel.count && displayPopupsModel.count > NotificationService.maxToasts + 1;) {
+            const entry = displayPopupsModel.get(i).entry;
+            if (entry.closing)
+                popupWindow.removeDisplayPopup(i, entry);
+            else
+                i++;
+        }
     }
 
     // `index` is the delegate's live Repeater index, not one captured at

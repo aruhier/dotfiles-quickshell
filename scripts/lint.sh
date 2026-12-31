@@ -11,8 +11,9 @@
 #
 # Quiet on success. Unfixable findings are suppressed individually with a
 # reason (see SUPPRESSED), never by category, so anything new still fails.
-# Two repo rules qmllint can't see are checked too: no bare `Text {}` (use
-# StyledText) and no hex colour outside themes/ (see RULES).
+# Three repo rules qmllint can't see are checked too: no bare `Text {}` (use
+# StyledText), no hex colour outside themes/ (see RULES), and no id repeating
+# the name of the property it is assigned to.
 #
 # Usage: scripts/lint.sh [--all] [files...]
 #          --all    also list the suppressed findings, with reasons
@@ -175,15 +176,25 @@ RULES = [
       "modules/Weather.qml")),
 ]
 
+# `property Timer x: Timer { id: x }`. qmllint's id-shadows-member only reports
+# a clash where the id is used from the property's own object, so most pass.
+ID_REPEATS_PROPERTY = re.compile(
+    r"^( *)(?:(?:readonly|required) )*property [\w.<>]+ (\w+): [\w.]+ \{\n"
+    r"(?:(?!\1\}).*\n)*?\1    id: \2\b", re.M)
+
 rule_findings = []
 for path in sys.argv[1:]:
     name = path[len(repo):] if path.startswith(repo) else path
     with open(path) as f:
-        for n, line in enumerate(f, 1):
-            code = line.split("//", 1)[0]
-            for pattern, message, exempt in RULES:
-                if not name.endswith(exempt) and pattern.search(code):
-                    rule_findings.append("%s:%d: %s [repo-rule]" % (name, n, message))
+        source = f.read()
+    for n, line in enumerate(source.splitlines(), 1):
+        code = line.split("//", 1)[0]
+        for pattern, message, exempt in RULES:
+            if not name.endswith(exempt) and pattern.search(code):
+                rule_findings.append("%s:%d: %s [repo-rule]" % (name, n, message))
+    for match in ID_REPEATS_PROPERTY.finditer(source):
+        rule_findings.append("%s:%d: id repeats the name of its property \"%s\" [repo-rule]"
+                             % (name, source.count("\n", 0, match.end()) + 1, match[2]))
 
 try:
     report = json.loads(os.environ["REPORT"])

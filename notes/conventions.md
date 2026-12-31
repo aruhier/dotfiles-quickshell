@@ -53,7 +53,9 @@ through it.
   a service's `property Timer lead: Timer {}`, leave the id out and use
   `root.lead`. Where the object declares properties of its own, give it another
   id (`retryTimer`): through `root.` qmllint sees only the declared type.
-- **Two repo rules are checked too**: no bare `Text {}`, and no hex colour
+  qmllint reports a clash only where the id is used from the property's own
+  object, so the script checks the declarations itself.
+- **Two more repo rules are checked**: no bare `Text {}`, and no hex colour
   outside `themes/` (Weather's temperature ramp excepted).
 - **`.githooks/pre-commit`** lints what is staged, not the working tree. Not
   enabled by default: `git config core.hooksPath .githooks`.
