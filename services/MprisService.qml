@@ -33,6 +33,9 @@ QtObject {
             return;
         // A replacement isn't a new track on the same player: no pop.
         root.suppressPop = true;
+        // The one shown before is gone. A leftover from an earlier step()
+        // could be the replacement itself, sliding out as it slides in.
+        root.previousPlayer = null;
         root.selected = root.players.length > 0 ? root.players[root.defaultIndex()] : null;
         root.suppressPop = false;
     }

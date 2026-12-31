@@ -259,7 +259,9 @@ Item {
         }
 
         Repeater {
-            model: root.group.items
+            // Only while expanded: collapsed, every arrival would rebuild a
+            // card per notification that nobody sees.
+            model: root.expanded ? root.group.items : []
 
             NotificationCard {
                 id: groupItemCard

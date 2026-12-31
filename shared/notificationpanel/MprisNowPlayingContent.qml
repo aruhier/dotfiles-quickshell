@@ -36,6 +36,9 @@ RowLayout {
             anchors.fill: parent
             visible: root.player && root.player.trackArtUrl !== ""
             source: root.player ? root.player.trackArtUrl : ""
+            // Covers are often 600px and up; twice the slot covers any
+            // output scale.
+            sourceSize: Qt.size(root.imageSize * 2, root.imageSize * 2)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
         }

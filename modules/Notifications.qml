@@ -65,6 +65,6 @@ BarModule {
     TooltipLoader {
         show: hover.containsMouse
         anchorItem: root
-        text: NotificationService.notifications.length + " notifications"
+        text: NotificationService.count + (NotificationService.count === 1 ? " notification" : " notifications")
     }
 }

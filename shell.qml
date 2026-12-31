@@ -41,7 +41,8 @@ ShellRoot {
     // must match a key in Bar.qml's `moduleComponents`.
     readonly property var mainScreensByHost: ({
         "tour-anthony": ["DP-1"],
-        "laptop-anthony": ["eDP-1", "DP-1", "DP-2", "DP-3", "DP-4"]
+        "laptop-anthony": ["eDP-1", "DP-1", "DP-2", "DP-3", "DP-4"],
+        "*": ["DP-1", "eDP-1"]
     })
     readonly property var mainScreens: root.mainScreensByHost[root.hostname] ?? root.mainScreensByHost["*"]
 

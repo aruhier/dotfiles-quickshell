@@ -622,6 +622,9 @@ objects with `insert`/`move`/`remove` (`insertWrapper`, `removeWrapper`,
 indexed access (the keyboard selection), since `groupModel.get(i)` sets up no
 binding. A group's `items` list is still reassigned whole, so an expanded
 group's cards are rebuilt on a change to *that* group — bounded to one row.
+A collapsed group builds none of them (the Repeater's model is empty until
+`expanded`): ungated, an arrival into a collapsed group of 50 cost ~13ms
+(offscreen probe, 2026-12-31).
 
 **What changed for the gestures.** A row is now kept across arrivals, so
 `playEntry` (read once, at the spring's creation) no longer covers an arrival

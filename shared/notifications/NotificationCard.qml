@@ -242,6 +242,9 @@ Item {
                             Image {
                                 anchors.fill: parent
                                 source: card.w.image
+                                // Twice the slot covers any output scale.
+                                // Files only: D-Bus image data ignores it.
+                                sourceSize: Qt.size(card.iconSize * 2, card.iconSize * 2)
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                             }
